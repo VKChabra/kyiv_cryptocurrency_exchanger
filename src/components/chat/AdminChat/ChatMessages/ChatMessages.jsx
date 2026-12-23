@@ -22,10 +22,8 @@ const ChatMessages = ({ currentChat, socket, handleMsgNotif }) => {
   const [messages, setMessages] = useState([]);
   const scrollRef = useRef();
   const [arrivalMessage, setArrivalMessage] = useState(null);
-  const [newMsgId, setNewMsgId] = useState('');
   const [disabled, setDisabled] = useState(true);
   console.log(arrivalMessage);
-  // console.log(newMsgId, '- id відправника', currentChat._id, '- чат ');
 
   useEffect(() => {
     const handleMsgReceived = async () => {
@@ -41,7 +39,6 @@ const ChatMessages = ({ currentChat, socket, handleMsgNotif }) => {
     };
     if (currentChat) {
       handleMsgReceived();
-      // setNewMsgId('');
       setDisabled(false);
     }
   }, [currentChat, user]);
@@ -71,32 +68,23 @@ const ChatMessages = ({ currentChat, socket, handleMsgNotif }) => {
   };
 
   useEffect(() => {
-    // if (currentChat) {
-    //   socket.current.on('msg-recieve', data => {
-    //     if (currentChat._id === data.from) {
-    //       setArrivalMessage({ fromSelf: false, message: data.msg, time: data.time });
-    //       setNewMsgId(data.from);
-    //       handleMsgNotif(newMsgId);
-    //     } else {
-    //       notifyWarning(`New message from ${data.name}`);
-    //     }
-    //   });
-    // }
+    if (!currentChat) return;
 
-    if (currentChat) {
-      socket.current.on('msg-recieve', data => {
-        if (data.from === currentChat._id) {
-          setArrivalMessage({ fromSelf: false, message: data.msg, time: data.time });
-          notifyWarning(`New message from ${data.name} 👀`, { autoClose: false });
-          console.log(data.from, '- id відправника', currentChat._id, '- чат ');
-        } else {
-          setNewMsgId(data.from);
-          handleMsgNotif(newMsgId);
-          notifyWarning(`New message from ${data.name} 👀`, { autoClose: false });
-        }
-      });
-    }
-  }, [currentChat, socket]);
+    const activeSocket = socket.current;
+    const handleMsgRecieve = data => {
+      if (data.from === currentChat._id) {
+        setArrivalMessage({ fromSelf: false, message: data.msg, time: data.time });
+        notifyWarning(`New message from ${data.name} 👀`, { autoClose: false });
+        console.log(data.from, '- id відправника', currentChat._id, '- чат ');
+      } else {
+        handleMsgNotif(data.from);
+        notifyWarning(`New message from ${data.name} 👀`, { autoClose: false });
+      }
+    };
+
+    activeSocket.on('msg-recieve', handleMsgRecieve);
+    return () => activeSocket.off('msg-recieve', handleMsgRecieve);
+  }, [currentChat, socket, handleMsgNotif]);
 
   useEffect(() => {
     arrivalMessage && setMessages(prev => [...prev, arrivalMessage]);
