@@ -1,5 +1,5 @@
 import { ChatContainer } from './AdminChat.styled';
-import { useEffect, useState, useRef } from 'react';
+import { useCallback, useEffect, useState, useRef } from 'react';
 import { io } from 'socket.io-client';
 import { getAllUsers, chatHost } from 'services/chatApi';
 import { useAuth } from 'hooks/';
@@ -67,10 +67,10 @@ const AdminChat = () => {
     setCurrentChat(chat);
   };
 
-  const handleMsgNotif = id => {
+  const handleMsgNotif = useCallback(id => {
     setNotificationId(id);
     notifyWarning(`У вас нові повідомлення 👀`);
-  };
+  }, []);
 
   return (
     <ChatContainer>
